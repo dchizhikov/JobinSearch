@@ -9,21 +9,19 @@ DATABASE_URL = f"postgresql://postgres.gsnsydvrqlqqjrvlhqci:{os.environ['DB_PASS
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 
 def fetch_vacancies(q: str | None, area: int = 1) -> list[dict]:
-    """Возвращает вакансии из БД. Сейчас — фейки, потом — raw-слой hh и иных."""
+    """Возвращает вакансии из БД: фейки + сырые вакансии hh."""
     sql = text("""
-        SELECT title, salary, employer, url, city, lat, lng
+        SELECT title, salary, employer, url, city, lat, lng, 'fake' AS source
         FROM fake_vacancies
-        ORDER BY id
+        UNION ALL
+        SELECT title, salary, employer, url, city, lat, lng, 'hh' AS source
+        FROM hh_vacancies_raw
+        ORDER BY source, id
     """)
     with engine.connect() as conn:
         rows = conn.execute(sql).mappings().all()
     return [dict(r) for r in rows]
 
-    # --- запрос к HH ---
-    # import httpx
-    # r = httpx.get("https://api.hh.ru/vacancies",
-    #               params={"text": q, "area": area, "per_page": 50})
-    # ...
 
 
 def spread_duplicates(data: list[dict]) -> None:
