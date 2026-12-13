@@ -16,7 +16,7 @@ def fetch_vacancies(q: str | None, area: int = 1) -> list[dict]:
         UNION ALL
         SELECT title, salary, employer, url, city, lat, lng, 'hh' AS source
         FROM hh_vacancies_raw
-        ORDER BY source, id
+        ORDER BY source
     """)
     with engine.connect() as conn:
         rows = conn.execute(sql).mappings().all()
