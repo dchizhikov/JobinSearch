@@ -1,42 +1,25 @@
 import math
+import os
 import statistics
+from sqlalchemy import create_engine, text
 
 STEP_DEG = 0.00025  # ~25 метров в широте
 
+DATABASE_URL = f"postgresql://postgres.gsnsydvrqlqqjrvlhqci:{os.environ['DB_PASSWORD']}@aws-1-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=require"
+engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+
 def fetch_vacancies(q: str | None, area: int = 1) -> list[dict]:
-    """Приходят данные. Сейчас — заглушка. Вызов api - для hh.ru и иных."""
+    """Возвращает вакансии из БД. Сейчас — фейки, потом — raw-слой hh и иных."""
+    sql = text("""
+        SELECT title, salary, employer, url, city, lat, lng
+        FROM fake_vacancies
+        ORDER BY id
+    """)
+    with engine.connect() as conn:
+        rows = conn.execute(sql).mappings().all()
+    return [dict(r) for r in rows]
 
-    # --- ЗАГЛУШКА ---
-    return [
-        {"title": "Python-разработчик", "salary": "250 000 – 350 000 руб.",
-         "employer": "Яндекс", "url": "#", "city": "Москва",
-         "lat": 55.753630, "lng": 37.620070},
-        {"title": "Backend-разработчик", "salary": "200 000 руб.",
-         "employer": "Ozon", "url": "#", "city": "Москва",
-         "lat": 55.738000, "lng": 37.515000},
-        {"title": "Data Engineer", "salary": None,
-         "employer": "Сбер", "url": "#", "city": "Москва",
-         "lat": 55.796000, "lng": 37.705000},
-        {"title": "Backend-разработчик", "salary": None,
-         "employer": "Ozon", "url": "#", "city": "Москва",
-         "lat": 55.738000, "lng": 37.515000},  # дубль координат — для проверки спирали
-
-        {"title": "Fashion Model", "salary": "PHP 45 000/month",
-         "employer": "Manila Casting Agency", "url": "#", "city": "Manila",
-         "lat": 14.599500, "lng": 120.984200},
-        {"title": "Cook", "salary": "PHP 18 000/month",
-         "employer": "Kamba Residence", "url": "#",
-         "city": "Tayug-Tayug Village, Alaminos City",
-         "lat": 16.155400, "lng": 120.029100},
-        {"title": "Nanny", "salary": "HKD 16 000/month",
-         "employer": "Happy Kids HK", "url": "#", "city": "Hong Kong",
-         "lat": 22.319300, "lng": 114.169400},
-        {"title": "Housewife", "salary": None,
-         "employer": "Private family", "url": "#", "city": "Tel Aviv",
-         "lat": 32.085300, "lng": 34.781800},
-    ]
-
-    # --- реальный запрос к HH ---
+    # --- запрос к HH ---
     # import httpx
     # r = httpx.get("https://api.hh.ru/vacancies",
     #               params={"text": q, "area": area, "per_page": 50})
